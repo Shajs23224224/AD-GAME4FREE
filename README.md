@@ -17,7 +17,7 @@
 2. **Visual recognition:** user-consented screen capture, OCR, and ad/UI classification.
 3. **Assisted interaction:** user-authorized AccessibilityService, strict target-package allowlist, unique explicit close control, cooldown, and post-action verification.
 4. **Adaptive autonomy:** local pattern memory, confidence thresholds, bounded retries, and supervised/automatic modes.
-5. **Productization:** polished dashboard, diagnostics, performance work, device testing, and signed release.
+5. **Productization:** dashboard, local diagnostics, event history, CI APK artifact, performance work, device testing, and signed release.
 
 ## Build
 
@@ -48,3 +48,8 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 ## Phase 4 — adaptive intelligence
 
 Adds bounded on-device learning from coarse visual signatures and verified close outcomes. Learning cannot authorize clicks or bypass Phase 3 safety checks. No screenshots, OCR text, ad content, coordinates, or network uploads are stored. See [docs/PHASE-4.md](docs/PHASE-4.md).
+
+## Phase 5 — productization baseline
+
+The dashboard now includes package-format validation, capture controls, accessibility status, local counters, a short privacy-safe event history, and a diagnostics section. CI publishes the debug APK as a 14-day artifact after successful tests and assembly. This is not a signed production release. See [docs/PHASE-5.md](docs/PHASE-5.md).
+
