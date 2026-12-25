@@ -46,12 +46,17 @@ class AdDismissAccessibilityService : AccessibilityService() {
         if (root.packageName?.toString() != targetPackage) return
         if (!containsAdEvidence(root)) return
 
-        val candidate = findCloseControl(root) ?: run {
-            publish("Señales de anuncio detectadas; todavía no hay un control de cierre seguro.")
+        val candidates = findCloseControls(root)
+        if (candidates.size != 1) {
+            candidates.forEach { it.second.recycle() }
+            root.recycle()
+            publish(if (candidates.isEmpty())
+                "Señales de anuncio detectadas; esperando un control de cierre inequívoco."
+            else "Hay varios controles posibles. No se realizará ninguna acción.")
             return
         }
-        val label = candidate.first
-        val clickable = candidate.second
+        val label = candidates.single().first
+        val clickable = candidates.single().second
         lastClickedLabel = label
         lastActionAt = now
         verificationPending = true
@@ -86,10 +91,11 @@ class AdDismissAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private fun findCloseControl(root: AccessibilityNodeInfo): Pair<String, AccessibilityNodeInfo>? {
+    private fun findCloseControls(root: AccessibilityNodeInfo): List<Pair<String, AccessibilityNodeInfo>> {
         val display = resources.displayMetrics
         val screenWidth = display.widthPixels
         val screenHeight = display.heightPixels
+        val found = mutableListOf<Pair<String, AccessibilityNodeInfo>>()
         val stack = ArrayDeque<AccessibilityNodeInfo>()
         stack.add(root)
         var visited = 0
@@ -112,28 +118,26 @@ class AdDismissAccessibilityService : AccessibilityService() {
                     inTopRight && (node.isClickable ||
                     node.className?.toString()?.contains("Button", true) == true)
                 if ((explicitClose || xGlyph) && node.isClickable) {
-                    val clickable = AccessibilityNodeInfo.obtain(node)
-                    stack.forEach { it.recycle() }
-                    node.recycle()
-                    return label to clickable
+                    found.add(label to AccessibilityNodeInfo.obtain(node))
                 }
             }
             for (i in 0 until node.childCount) node.getChild(i)?.let(stack::add)
             if (node !== root) node.recycle()
         }
-        return null
+        return found
     }
 
     private fun verifyDismissal(targetPackage: String, label: String) {
         val root = rootInActiveWindow
-        val stillLooksLikeAd = root != null &&
-            root.packageName?.toString() == targetPackage && containsAdEvidence(root)
+        val foregroundPackage = root?.packageName?.toString()
+        val stillLooksLikeAd = root != null && foregroundPackage == targetPackage && containsAdEvidence(root)
         root?.recycle()
         verificationPending = false
-        if (stillLooksLikeAd) {
-            publish("El anuncio sigue visible tras intentar «$label». No se repetirá automáticamente.")
-        } else {
-            publish("El contenido publicitario anterior ya no está visible. Verificación visual pendiente.")
+        when {
+            root == null -> publish("No se pudo verificar el resultado. No se repetirá automáticamente.")
+            foregroundPackage != targetPackage -> publish("La app objetivo dejó de estar en primer plano. Verificación incompleta; no se repetirá.")
+            stillLooksLikeAd -> publish("El anuncio sigue visible tras intentar «$label». No se repetirá automáticamente.")
+            else -> publish("La app objetivo sigue en primer plano y el contenido publicitario ya no aparece en el árbol accesible.")
         }
     }
 
