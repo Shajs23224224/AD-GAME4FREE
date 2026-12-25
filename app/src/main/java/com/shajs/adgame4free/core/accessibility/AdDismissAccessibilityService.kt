@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.graphics.Rect
+import com.shajs.adgame4free.core.learning.AdaptiveLearningStore
 
 /**
  * Conservative ad-dismiss helper.
@@ -150,11 +151,18 @@ class AdDismissAccessibilityService : AccessibilityService() {
         val stillLooksLikeAd = root != null && foregroundPackage == targetPackage && containsAdEvidence(root)
         root?.recycle()
         verificationPending = false
+        val signature = getSharedPreferences(PREFS, MODE_PRIVATE).getString("last_visual_signature", "").orEmpty()
         when {
             root == null -> publish("No se pudo verificar el resultado. No se repetirá automáticamente.")
             foregroundPackage != targetPackage -> publish("La app objetivo dejó de estar en primer plano. Verificación incompleta; no se repetirá.")
-            stillLooksLikeAd -> publish("El anuncio sigue visible tras intentar «$label». No se repetirá automáticamente.")
-            else -> publish("La app objetivo sigue en primer plano y el contenido publicitario ya no aparece en el árbol accesible.")
+            stillLooksLikeAd -> {
+                AdaptiveLearningStore(this).recordOutcome(signature, false)
+                publish("El anuncio sigue visible tras intentar «$label». No se repetirá automáticamente.")
+            }
+            else -> {
+                AdaptiveLearningStore(this).recordOutcome(signature, true)
+                publish("La app objetivo sigue en primer plano y el contenido publicitario ya no aparece en el árbol accesible.")
+            }
         }
     }
 
