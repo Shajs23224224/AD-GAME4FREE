@@ -21,6 +21,7 @@ import android.os.IBinder
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
+import com.shajs.adgame4free.core.learning.AdaptiveLearningStore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -76,7 +77,7 @@ class MediaProjectionCaptureService : Service() {
 
         worker = HandlerThread("ad-screen-analysis").also { it.start() }
         workerHandler = Handler(worker!!.looper)
-        analyzer = AdScreenAnalyzer()
+        analyzer = AdScreenAnalyzer().also { it.attachLearningStore(AdaptiveLearningStore(this)) }
         imageReader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
         imageReader?.setOnImageAvailableListener({ reader -> processLatestFrame(reader) }, workerHandler)
 
@@ -143,9 +144,12 @@ class MediaProjectionCaptureService : Service() {
         closeCandidates: Int = 0,
         skipDetected: Boolean = false
     ) {
-        getSharedPreferences("ad_game4free_settings", MODE_PRIVATE).edit()
+        val prefs = getSharedPreferences("ad_game4free_settings", MODE_PRIVATE)
+        val signature = AdaptiveLearningStore(this).signature(kind, closeCandidates, skipDetected)
+        prefs.edit()
             .putString("last_visual_kind", kind)
             .putFloat("last_visual_confidence", confidence)
+            .putString("last_visual_signature", signature)
             .putLong("last_visual_at", System.currentTimeMillis())
             .apply()
         sendBroadcast(Intent(ACTION_OBSERVATION).setPackage(packageName).apply {
