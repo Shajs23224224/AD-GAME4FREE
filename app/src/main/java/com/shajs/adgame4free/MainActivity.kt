@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ComponentName
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shajs.adgame4free.core.accessibility.AdDismissAccessibilityService
+import com.shajs.adgame4free.core.diagnostics.LocalStatsStore
 import com.shajs.adgame4free.core.vision.MediaProjectionCaptureService
 import com.shajs.adgame4free.presentation.DashboardScreen
 import com.shajs.adgame4free.presentation.DashboardViewModel
@@ -33,6 +35,14 @@ class MainActivity : ComponentActivity() {
     private var accessibilitySummary by mutableStateOf("Activa el servicio desde Ajustes de Android.")
     private var targetPackage by mutableStateOf("")
     private var safeCloseEnabled by mutableStateOf(false)
+    private var captureActive by mutableStateOf(false)
+    private var totalObservations by mutableStateOf(0)
+    private var adDetections by mutableStateOf(0)
+    private var closeAttempts by mutableStateOf(0)
+    private var verifiedCloses by mutableStateOf(0)
+    private var unverifiedCloses by mutableStateOf(0)
+    private var recentEvents by mutableStateOf(emptyList<String>())
+    private var accessibilityEnabled by mutableStateOf(false)
 
     private val capturePermission = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -44,6 +54,7 @@ class MainActivity : ComponentActivity() {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
             else startService(serviceIntent)
+            captureActive = true
             observationSummary = "Permiso concedido. Iniciando análisis visual local…"
         } else {
             observationSummary = "Permiso de captura denegado. No se está observando la pantalla."
@@ -63,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 }
                 AdDismissAccessibilityService.ACTION_STATUS -> {
                     accessibilitySummary = intent.getStringExtra(AdDismissAccessibilityService.EXTRA_MESSAGE).orEmpty()
+                    refreshDiagnostics()
                 }
             }
         }
@@ -72,6 +84,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         targetPackage = prefs.getString(AdDismissAccessibilityService.KEY_TARGET_PACKAGE, "").orEmpty()
         safeCloseEnabled = prefs.getBoolean(AdDismissAccessibilityService.KEY_ENABLED, false)
+        refreshDiagnostics()
         enableEdgeToEdge()
         setContent {
             AdAssistantTheme {
@@ -84,6 +97,14 @@ class MainActivity : ComponentActivity() {
                         accessibilitySummary = accessibilitySummary,
                         targetPackage = targetPackage,
                         safeCloseEnabled = safeCloseEnabled,
+                        captureActive = captureActive,
+                        accessibilityEnabled = accessibilityEnabled,
+                        totalObservations = totalObservations,
+                        adDetections = adDetections,
+                        closeAttempts = closeAttempts,
+                        verifiedCloses = verifiedCloses,
+                        unverifiedCloses = unverifiedCloses,
+                        recentEvents = recentEvents,
                         onTargetPackageChange = ::saveTargetPackage,
                         onSafeCloseChange = ::saveSafeCloseEnabled,
                         onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
@@ -99,6 +120,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         targetPackage = prefs.getString(AdDismissAccessibilityService.KEY_TARGET_PACKAGE, "").orEmpty()
         safeCloseEnabled = prefs.getBoolean(AdDismissAccessibilityService.KEY_ENABLED, false)
+        refreshDiagnostics()
         val filter = IntentFilter().apply {
             addAction(MediaProjectionCaptureService.ACTION_OBSERVATION)
             addAction(AdDismissAccessibilityService.ACTION_STATUS)
@@ -125,6 +147,19 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean(AdDismissAccessibilityService.KEY_ENABLED, enabled).apply()
     }
 
+    private fun refreshDiagnostics() {
+        val stats = LocalStatsStore(this)
+        totalObservations = stats.observations()
+        adDetections = stats.detections()
+        closeAttempts = stats.attempts()
+        verifiedCloses = stats.verified()
+        unverifiedCloses = stats.failed()
+        recentEvents = stats.recentEvents().map { it.substringAfter("|") }
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        val component = ComponentName(this, AdDismissAccessibilityService::class.java).flattenToString()
+        accessibilityEnabled = enabled.split(":").any { it.equals(component, ignoreCase = true) }
+    }
+
     private fun requestCapturePermission() {
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         capturePermission.launch(manager.createScreenCaptureIntent())
@@ -132,6 +167,7 @@ class MainActivity : ComponentActivity() {
 
     private fun stopCapture() {
         stopService(Intent(this, MediaProjectionCaptureService::class.java))
+        captureActive = false
         observationSummary = "Observación detenida por el usuario."
     }
 }
