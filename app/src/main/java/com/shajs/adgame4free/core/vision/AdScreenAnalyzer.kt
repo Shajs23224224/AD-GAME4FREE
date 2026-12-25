@@ -8,6 +8,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.shajs.adgame4free.core.model.ScreenKind
 import com.shajs.adgame4free.core.model.ScreenObservation
+import com.shajs.adgame4free.core.learning.AdaptiveLearningStore
 import java.util.Locale
 
 /**
@@ -16,6 +17,9 @@ import java.util.Locale
  */
 class AdScreenAnalyzer {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private var learningStore: AdaptiveLearningStore? = null
+
+    fun attachLearningStore(store: AdaptiveLearningStore) { learningStore = store }
 
     fun analyze(bitmap: Bitmap, onResult: (ScreenObservation) -> Unit) {
         val image = InputImage.fromBitmap(bitmap, 0)
@@ -72,7 +76,9 @@ class AdScreenAnalyzer {
             ScreenKind.NO_AD_SIGNAL -> "No se encontraron señales suficientes de anuncio."
             ScreenKind.UNKNOWN -> "Pantalla no identificable con confianza."
         }
-        return ScreenObservation(kind, confidence, closeCandidates, skipDetected, summary = summary)
+        val signature = learningStore?.signature(kind.name, closeCandidates, skipDetected).orEmpty()
+        val learnedConfidence = if (signature.isNotEmpty()) learningStore?.adjustConfidence(signature, confidence) ?: confidence else confidence
+        return ScreenObservation(kind, learnedConfidence, closeCandidates, skipDetected, summary = summary)
     }
 
     private fun looksLikeCloseGlyph(value: String): Boolean =
