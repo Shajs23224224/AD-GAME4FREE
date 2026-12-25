@@ -22,6 +22,7 @@ import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.shajs.adgame4free.core.learning.AdaptiveLearningStore
+import com.shajs.adgame4free.core.diagnostics.LocalStatsStore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -146,6 +147,7 @@ class MediaProjectionCaptureService : Service() {
     ) {
         val prefs = getSharedPreferences("ad_game4free_settings", MODE_PRIVATE)
         val signature = AdaptiveLearningStore(this).signature(kind, closeCandidates, skipDetected)
+        LocalStatsStore(this).recordObservation(kind, confidence)
         prefs.edit()
             .putString("last_visual_kind", kind)
             .putFloat("last_visual_confidence", confidence)
