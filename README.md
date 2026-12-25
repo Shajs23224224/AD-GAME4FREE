@@ -6,10 +6,10 @@
 
 ## Target platform
 
-- Android 8.0+ (API 26+) baseline; tested development target Android 12 (API 31).
+- Android 8.0+ (API 26+) baseline; Android 12 is the primary initial device target.
 - Kotlin, Jetpack Compose, Material 3, Coroutines, and Preferences DataStore.
 - No root access required.
-- Local-first design; no account, analytics, or network dependency in the foundation.
+- Local-first foundation; no account, analytics, or network dependency.
 
 ## Development phases
 
@@ -21,12 +21,12 @@
 
 ## Build
 
-Open the repository in Android Studio (recent stable version) and allow Gradle sync. Build with:
+Open the repository in Android Studio with JDK 17 and allow Gradle sync. The project uses Android Gradle Plugin 8.7.3 and Gradle 8.9. If building from a terminal, use an installed Gradle 8.9 distribution:
 
-```bash
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
-```
+- `gradle testDebugUnitTest`
+- `gradle assembleDebug`
+
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Safety and privacy principles
 
@@ -38,4 +38,4 @@ Open the repository in Android Studio (recent stable version) and allow Gradle s
 
 ## Phase 1 status
 
-The initial foundation is being established. Automation is intentionally unavailable until the later phases have been implemented, reviewed, and tested.
+The initial Android foundation is committed. Automated capture and interaction are intentionally unavailable until the later phases have been implemented, reviewed, and tested.
