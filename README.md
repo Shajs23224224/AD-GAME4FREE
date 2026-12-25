@@ -15,7 +15,7 @@
 
 1. **Foundation:** project structure, app shell, engine state model, settings persistence, diagnostics, and CI.
 2. **Visual recognition:** user-consented screen capture, OCR, and ad/UI classification.
-3. **Assisted interaction:** explicit, safe, user-authorized accessibility interactions and post-action verification.
+3. **Assisted interaction:** user-authorized AccessibilityService, strict target-package allowlist, unique explicit close control, cooldown, and post-action verification.
 4. **Adaptive autonomy:** local pattern memory, confidence thresholds, bounded retries, and supervised/automatic modes.
 5. **Productization:** polished dashboard, diagnostics, performance work, device testing, and signed release.
 
@@ -36,10 +36,11 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 - OCR and classification run locally; frames and recognized ad text are not persisted or uploaded.
 - The visual classifier reports possible signals only; uncertain screens remain unknown.
 - Unknown screens and low-confidence detections must fail closed and request user attention.
+- Accessibility actions require an explicitly configured target package and a unique, visible, clickable close control. Android global Back remains manual when its effect cannot be proven safe.
 - Logs must not store screenshots, ad content, personal data, or full UI text.
 
 ## Phase status
 
 - **Phase 1:** Android foundation, persistence, diagnostics baseline, and CI committed.
 - **Phase 2:** MediaProjection capture, local ML Kit OCR, heuristic screen classification, and observation dashboard committed. Physical-device validation is still required.
-- **Phase 3:** No automated interaction is implemented.
+- **Phase 3:** Conservative assisted close via AccessibilityService is implemented. It does not use global Back, gestures, creative clicks, or automatic retries. Physical-device validation is required.
