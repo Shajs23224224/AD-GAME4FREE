@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,47 +19,77 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.shajs.adgame4free.core.accessibility.AdDismissAccessibilityService
 import com.shajs.adgame4free.core.vision.MediaProjectionCaptureService
 import com.shajs.adgame4free.presentation.DashboardScreen
 import com.shajs.adgame4free.presentation.DashboardViewModel
 import com.shajs.adgame4free.presentation.theme.AdAssistantTheme
 
 class MainActivity : ComponentActivity() {
+    private val prefs by lazy {
+        getSharedPreferences(AdDismissAccessibilityService.PREFS, MODE_PRIVATE)
+    }
     private var observationSummary by mutableStateOf("Aún no hay observaciones.")
-    private val capturePermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    private var accessibilitySummary by mutableStateOf("Activa el servicio desde Ajustes de Android.")
+    private var targetPackage by mutableStateOf("")
+    private var safeCloseEnabled by mutableStateOf(false)
+
+    private val capturePermission = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
         if (result.resultCode == RESULT_OK && result.data != null) {
             val serviceIntent = Intent(this, MediaProjectionCaptureService::class.java).apply {
                 putExtra(MediaProjectionCaptureService.EXTRA_RESULT_CODE, result.resultCode)
                 putExtra(MediaProjectionCaptureService.EXTRA_RESULT_DATA, result.data)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent)
+            else startService(serviceIntent)
             observationSummary = "Permiso concedido. Iniciando análisis visual local…"
         } else {
             observationSummary = "Permiso de captura denegado. No se está observando la pantalla."
         }
     }
 
-    private val observationReceiver = object : BroadcastReceiver() {
+    private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != MediaProjectionCaptureService.ACTION_OBSERVATION) return
-            val summary = intent.getStringExtra(MediaProjectionCaptureService.EXTRA_SUMMARY).orEmpty()
-            val kind = intent.getStringExtra(MediaProjectionCaptureService.EXTRA_KIND).orEmpty()
-            val confidence = intent.getFloatExtra(MediaProjectionCaptureService.EXTRA_CONFIDENCE, 0f)
-            val candidates = intent.getIntExtra(MediaProjectionCaptureService.EXTRA_CLOSE_CANDIDATES, 0)
-            val skip = intent.getBooleanExtra(MediaProjectionCaptureService.EXTRA_SKIP_DETECTED, false)
-            observationSummary = "$summary\nTipo: $kind · Confianza: ${(confidence * 100).toInt()}% · Candidatos de cierre: $candidates · Omitir: ${if (skip) "sí" else "no"}"
+            when (intent?.action) {
+                MediaProjectionCaptureService.ACTION_OBSERVATION -> {
+                    val summary = intent.getStringExtra(MediaProjectionCaptureService.EXTRA_SUMMARY).orEmpty()
+                    val kind = intent.getStringExtra(MediaProjectionCaptureService.EXTRA_KIND).orEmpty()
+                    val confidence = intent.getFloatExtra(MediaProjectionCaptureService.EXTRA_CONFIDENCE, 0f)
+                    val candidates = intent.getIntExtra(MediaProjectionCaptureService.EXTRA_CLOSE_CANDIDATES, 0)
+                    val skip = intent.getBooleanExtra(MediaProjectionCaptureService.EXTRA_SKIP_DETECTED, false)
+                    observationSummary = "$summary\nTipo: $kind · Confianza: ${(confidence * 100).toInt()}% · Candidatos de cierre: $candidates · Omitir: ${if (skip) "sí" else "no"}"
+                }
+                AdDismissAccessibilityService.ACTION_STATUS -> {
+                    accessibilitySummary = intent.getStringExtra(AdDismissAccessibilityService.EXTRA_MESSAGE).orEmpty()
+                }
+            }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        targetPackage = prefs.getString(AdDismissAccessibilityService.KEY_TARGET_PACKAGE, "").orEmpty()
+        safeCloseEnabled = prefs.getBoolean(AdDismissAccessibilityService.KEY_ENABLED, false)
         enableEdgeToEdge()
         setContent {
             AdAssistantTheme {
                 val vm: DashboardViewModel = viewModel()
                 val state by vm.uiState.collectAsState()
                 Surface(color = MaterialTheme.colorScheme.background) {
-                    DashboardScreen(state, observationSummary, ::requestCapturePermission, ::stopCapture)
+                    DashboardScreen(
+                        state = state,
+                        observationSummary = observationSummary,
+                        accessibilitySummary = accessibilitySummary,
+                        targetPackage = targetPackage,
+                        safeCloseEnabled = safeCloseEnabled,
+                        onTargetPackageChange = ::saveTargetPackage,
+                        onSafeCloseChange = ::saveSafeCloseEnabled,
+                        onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                        onStartCapture = ::requestCapturePermission,
+                        onStopCapture = ::stopCapture
+                    )
                 }
             }
         }
@@ -66,17 +97,32 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        val filter = IntentFilter(MediaProjectionCaptureService.ACTION_OBSERVATION)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(observationReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        targetPackage = prefs.getString(AdDismissAccessibilityService.KEY_TARGET_PACKAGE, "").orEmpty()
+        safeCloseEnabled = prefs.getBoolean(AdDismissAccessibilityService.KEY_ENABLED, false)
+        val filter = IntentFilter().apply {
+            addAction(MediaProjectionCaptureService.ACTION_OBSERVATION)
+            addAction(AdDismissAccessibilityService.ACTION_STATUS)
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(statusReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         else {
             @Suppress("DEPRECATION")
-            registerReceiver(observationReceiver, filter)
+            registerReceiver(statusReceiver, filter)
         }
     }
 
     override fun onStop() {
-        try { unregisterReceiver(observationReceiver) } catch (_: IllegalArgumentException) { }
+        try { unregisterReceiver(statusReceiver) } catch (_: IllegalArgumentException) { }
         super.onStop()
+    }
+
+    private fun saveTargetPackage(value: String) {
+        targetPackage = value.trim()
+        prefs.edit().putString(AdDismissAccessibilityService.KEY_TARGET_PACKAGE, targetPackage).apply()
+    }
+
+    private fun saveSafeCloseEnabled(enabled: Boolean) {
+        safeCloseEnabled = enabled
+        prefs.edit().putBoolean(AdDismissAccessibilityService.KEY_ENABLED, enabled).apply()
     }
 
     private fun requestCapturePermission() {
