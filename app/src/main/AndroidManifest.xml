@@ -12,5 +12,17 @@
         </activity>
         <service android:name=".core.vision.MediaProjectionCaptureService" android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+        <service
+            android:name=".core.accessibility.AdDismissAccessibilityService"
+            android:label="AD GAME4FREE — cierre asistido"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/ad_dismiss_accessibility_service" />
+        </service>
     </application>
 </manifest>
