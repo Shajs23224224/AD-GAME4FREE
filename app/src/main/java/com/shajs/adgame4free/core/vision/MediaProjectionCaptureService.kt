@@ -143,6 +143,11 @@ class MediaProjectionCaptureService : Service() {
         closeCandidates: Int = 0,
         skipDetected: Boolean = false
     ) {
+        getSharedPreferences("ad_game4free_settings", MODE_PRIVATE).edit()
+            .putString("last_visual_kind", kind)
+            .putFloat("last_visual_confidence", confidence)
+            .putLong("last_visual_at", System.currentTimeMillis())
+            .apply()
         sendBroadcast(Intent(ACTION_OBSERVATION).setPackage(packageName).apply {
             putExtra(EXTRA_SUMMARY, summary)
             putExtra(EXTRA_KIND, kind)
