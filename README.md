@@ -44,3 +44,7 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 - **Phase 1:** Android foundation, persistence, diagnostics baseline, and CI committed.
 - **Phase 2:** MediaProjection capture, local ML Kit OCR, heuristic screen classification, and observation dashboard committed. Physical-device validation is still required.
 - **Phase 3:** Conservative assisted close via AccessibilityService is implemented. It does not use global Back, gestures, creative clicks, or automatic retries. Physical-device validation is required.
+
+## Phase 4 — adaptive intelligence
+
+Adds bounded on-device learning from coarse visual signatures and verified close outcomes. Learning cannot authorize clicks or bypass Phase 3 safety checks. No screenshots, OCR text, ad content, coordinates, or network uploads are stored. See [docs/PHASE-4.md](docs/PHASE-4.md).
