@@ -8,7 +8,6 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.graphics.Rect
-import com.shajs.adgame4free.core.model.ScreenKind
 
 /**
  * Conservative ad-dismiss helper.
@@ -88,7 +87,17 @@ class AdDismissAccessibilityService : AccessibilityService() {
             for (i in 0 until node.childCount) node.getChild(i)?.let(stack::add)
             if (node !== root) node.recycle()
         }
-        return false
+        return hasFreshVisualAdSignal()
+    }
+
+    private fun hasFreshVisualAdSignal(): Boolean {
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val kind = prefs.getString("last_visual_kind", "UNKNOWN")
+        val confidence = prefs.getFloat("last_visual_confidence", 0f)
+        val observedAt = prefs.getLong("last_visual_at", 0L)
+        val fresh = System.currentTimeMillis() - observedAt <= VISUAL_SIGNAL_MAX_AGE_MS
+        return fresh && confidence >= MIN_VISUAL_CONFIDENCE &&
+            kind in setOf("POSSIBLE_AD_FULLSCREEN", "POSSIBLE_AD_EMBEDDED")
     }
 
     private fun findCloseControls(root: AccessibilityNodeInfo): List<Pair<String, AccessibilityNodeInfo>> {
@@ -164,6 +173,8 @@ class AdDismissAccessibilityService : AccessibilityService() {
         private const val ACTION_COOLDOWN_MS = 5000L
         private const val VERIFY_DELAY_MS = 1400L
         private const val MAX_NODES = 500
+        private const val MIN_VISUAL_CONFIDENCE = 0.65f
+        private const val VISUAL_SIGNAL_MAX_AGE_MS = 3200L
         private val AD_MARKERS = listOf("advertisement", "advertising", "sponsored", "anuncio", "publicidad", "patrocinado")
         private val CLOSE_LABELS = setOf("close", "cerrar", "dismiss", "cerrar anuncio", "x", "×", "✕", "✖")
     }
