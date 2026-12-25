@@ -95,8 +95,10 @@ class MediaProjectionCaptureService : Service() {
         lastFrameAt = now
         var image: Image? = null
         try {
-            image = reader.acquireLatestImage() ?: return
-            val bitmap = imageToBitmap(image) ?: return
+            image = reader.acquireLatestImage()
+            if (image == null) { analyzing.set(false); return }
+            val bitmap = imageToBitmap(image!!)
+            if (bitmap == null) { image?.close(); analyzing.set(false); return }
             image.close()
             image = null
             analyzer?.analyze(bitmap) { observation ->
@@ -166,8 +168,9 @@ class MediaProjectionCaptureService : Service() {
         imageReader = null
         analyzer?.close()
         analyzer = null
-        projection?.stop()
+        val activeProjection = projection
         projection = null
+        activeProjection?.stop()
         worker?.quitSafely()
         worker = null
         workerHandler = null
