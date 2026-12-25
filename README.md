@@ -53,3 +53,8 @@ Adds bounded on-device learning from coarse visual signatures and verified close
 
 The dashboard now includes package-format validation, capture controls, accessibility status, local counters, a short privacy-safe event history, and a diagnostics section. CI publishes the debug APK as a 14-day artifact after successful tests and assembly. This is not a signed production release. See [docs/PHASE-5.md](docs/PHASE-5.md).
 
+
+
+## App identity
+
+The launcher icon uses an Android adaptive-icon resource with a dark violet base, cyan robot/shield mark, and red ad-block symbol. Android applies the device launcher mask automatically.
