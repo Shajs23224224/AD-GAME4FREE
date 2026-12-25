@@ -2,7 +2,7 @@
 
 **Gaming4Free Ad Assistant** is a native Android companion app designed to help users manage the normal ad experience in Gaming4Free through visual recognition and user-authorized Android accessibility features.
 
-> The project is developed in five phases. Phase 1 establishes the Android application, architecture, state model, persistence, diagnostics, and build pipeline. It does not yet capture the screen or perform taps, close ads, or navigate automatically.
+> The project is developed in five phases. Phase 1 established the Android foundation. Phase 2 adds user-consented screen capture and on-device OCR/classification. It does not tap, close ads, open links, or navigate automatically.
 
 ## Target platform
 
@@ -32,10 +32,14 @@ The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 - No simulated ad impressions, ad clicks, reward manipulation, or bypassing required ad conditions.
 - Never click ad creatives or destination links.
-- Screen capture and accessibility capabilities will be introduced only in their respective later phases, with clear user consent and visible controls.
+- Screen capture requires Android's explicit MediaProjection consent and runs as a visible foreground service.
+- OCR and classification run locally; frames and recognized ad text are not persisted or uploaded.
+- The visual classifier reports possible signals only; uncertain screens remain unknown.
 - Unknown screens and low-confidence detections must fail closed and request user attention.
 - Logs must not store screenshots, ad content, personal data, or full UI text.
 
-## Phase 1 status
+## Phase status
 
-The initial Android foundation is committed. Automated capture and interaction are intentionally unavailable until the later phases have been implemented, reviewed, and tested.
+- **Phase 1:** Android foundation, persistence, diagnostics baseline, and CI committed.
+- **Phase 2:** MediaProjection capture, local ML Kit OCR, heuristic screen classification, and observation dashboard committed. Physical-device validation is still required.
+- **Phase 3:** No automated interaction is implemented.
