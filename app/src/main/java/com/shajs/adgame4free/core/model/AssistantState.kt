@@ -6,7 +6,7 @@ enum class AssistantMode { SUPERVISED, SEMI_AUTOMATIC, AUTOMATIC }
 data class AssistantState(
     val status: AssistantStatus = AssistantStatus.IDLE,
     val mode: AssistantMode = AssistantMode.SUPERVISED,
-    val statusMessage: String = "Base instalada. Automatización aún no disponible.",
+    val statusMessage: String = "Panel listo. Configura la app objetivo y activa los permisos que necesites.",
     val processedAds: Int = 0,
     val lastEventAtEpochMillis: Long? = null
 )
