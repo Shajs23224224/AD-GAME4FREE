@@ -42,8 +42,14 @@ class AdDismissAccessibilityService : AccessibilityService() {
         if (now - lastActionAt < ACTION_COOLDOWN_MS) return
 
         val root = rootInActiveWindow ?: return
-        if (root.packageName?.toString() != targetPackage) return
-        if (!containsAdEvidence(root)) return
+        if (root.packageName?.toString() != targetPackage) {
+            root.recycle()
+            return
+        }
+        if (!containsAdEvidence(root)) {
+            root.recycle()
+            return
+        }
 
         val candidates = findCloseControls(root)
         if (candidates.size != 1) {
@@ -81,6 +87,7 @@ class AdDismissAccessibilityService : AccessibilityService() {
             val text = (node.text?.toString().orEmpty() + " " +
                 node.contentDescription?.toString().orEmpty()).lowercase()
             if (AD_MARKERS.any { marker -> text.contains(marker) }) {
+                if (node !== root) node.recycle()
                 stack.forEach { it.recycle() }
                 return true
             }
@@ -133,6 +140,7 @@ class AdDismissAccessibilityService : AccessibilityService() {
             for (i in 0 until node.childCount) node.getChild(i)?.let(stack::add)
             if (node !== root) node.recycle()
         }
+        stack.forEach { it.recycle() }
         return found
     }
 
