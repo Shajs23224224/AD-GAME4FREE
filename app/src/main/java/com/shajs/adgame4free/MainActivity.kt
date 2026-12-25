@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
                     val candidates = intent.getIntExtra(MediaProjectionCaptureService.EXTRA_CLOSE_CANDIDATES, 0)
                     val skip = intent.getBooleanExtra(MediaProjectionCaptureService.EXTRA_SKIP_DETECTED, false)
                     observationSummary = "$summary\nTipo: $kind · Confianza: ${(confidence * 100).toInt()}% · Candidatos de cierre: $candidates · Omitir: ${if (skip) "sí" else "no"}"
+                    refreshDiagnostics()
                 }
                 AdDismissAccessibilityService.ACTION_STATUS -> {
                     accessibilitySummary = intent.getStringExtra(AdDismissAccessibilityService.EXTRA_MESSAGE).orEmpty()
