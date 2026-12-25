@@ -111,9 +111,8 @@ class AdDismissAccessibilityService : AccessibilityService() {
                 val xGlyph = label in setOf("x", "×", "✕", "✖") &&
                     inTopRight && (node.isClickable ||
                     node.className?.toString()?.contains("Button", true) == true)
-                if ((explicitClose || xGlyph) && (node.isClickable || node.parent?.isClickable == true)) {
-                    val clickable = if (node.isClickable) AccessibilityNodeInfo.obtain(node)
-                        else AccessibilityNodeInfo.obtain(node.parent)
+                if ((explicitClose || xGlyph) && node.isClickable) {
+                    val clickable = AccessibilityNodeInfo.obtain(node)
                     stack.forEach { it.recycle() }
                     node.recycle()
                     return label to clickable
