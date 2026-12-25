@@ -9,6 +9,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.graphics.Rect
 import com.shajs.adgame4free.core.learning.AdaptiveLearningStore
+import com.shajs.adgame4free.core.diagnostics.LocalStatsStore
 
 /**
  * Conservative ad-dismiss helper.
@@ -66,10 +67,12 @@ class AdDismissAccessibilityService : AccessibilityService() {
         lastClickedLabel = label
         lastActionAt = now
         verificationPending = true
+        LocalStatsStore(this).recordCloseAttempt()
         val clicked = clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         clickable.recycle()
         root.recycle()
         if (!clicked) {
+            LocalStatsStore(this).recordCloseResult(false)
             verificationPending = false
             publish("Se encontró un posible cierre, pero Android no permitió activarlo.")
             return
@@ -157,10 +160,12 @@ class AdDismissAccessibilityService : AccessibilityService() {
             foregroundPackage != targetPackage -> publish("La app objetivo dejó de estar en primer plano. Verificación incompleta; no se repetirá.")
             stillLooksLikeAd -> {
                 AdaptiveLearningStore(this).recordOutcome(signature, false)
+                LocalStatsStore(this).recordCloseResult(false)
                 publish("El anuncio sigue visible tras intentar «$label». No se repetirá automáticamente.")
             }
             else -> {
                 AdaptiveLearningStore(this).recordOutcome(signature, true)
+                LocalStatsStore(this).recordCloseResult(true)
                 publish("La app objetivo sigue en primer plano y el contenido publicitario ya no aparece en el árbol accesible.")
             }
         }
